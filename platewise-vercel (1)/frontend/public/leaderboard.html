@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PlateWise · Mess Sustainability Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --green:#0f6e3d; --green-soft:#d6efde; --green-deep:#0a4a29; --accent:#ffd24a; --ink:#102219; --line:#e3e0d4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; background: #f6f5f0; color: var(--ink); font-family: 'Inter', system-ui, sans-serif; }
+  body { padding: clamp(20px, 4vw, 50px); }
+  .frame { max-width: 1100px; margin: 0 auto; }
+  h1, h2, h3 { font-family: 'Bricolage Grotesque', serif; letter-spacing: -.02em; margin: 0; }
+  h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); line-height: 1.05; }
+  h2 { font-size: clamp(1.2rem, 2.4vw, 1.7rem); }
+  .stamp { font-family: 'Bricolage Grotesque'; font-size: .8rem; letter-spacing: .25em; text-transform: uppercase; color: var(--green-deep); }
+  header {
+    background: linear-gradient(140deg, var(--green) 0%, var(--green-deep) 100%);
+    color: #fff; padding: clamp(28px, 4vw, 56px); border-radius: 22px;
+    position: relative; overflow: hidden;
+  }
+  header .stamp { color: #cbe3d3; }
+  header h1 { color: #fff; max-width: 22ch; }
+  header p { color: #cbe3d3; max-width: 50ch; line-height: 1.5; margin: 14px 0 0; font-size: clamp(1rem, 1.6vw, 1.15rem); }
+  header::after {
+    content: ''; position: absolute; right: -120px; bottom: -100px;
+    width: 360px; height: 360px; border-radius: 50%;
+    background: radial-gradient(circle, var(--accent) 0%, transparent 70%); opacity: .3;
+  }
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin: 28px 0; }
+  @media (max-width: 720px) { .summary { grid-template-columns: 1fr 1fr; } }
+  .stat {
+    background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 22px;
+  }
+  .stat .v { font-family: 'Bricolage Grotesque'; font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; line-height: 1; }
+  .stat .l { color: #5b6b62; font-size: .9rem; margin-top: 8px; }
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: clamp(20px, 3vw, 32px); }
+  .card h2 { margin-bottom: 18px; }
+  .row {
+    display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 16px;
+    padding: 14px 4px; border-bottom: 1px dashed var(--line);
+  }
+  .row:last-child { border-bottom: 0; }
+  .rank {
+    width: 44px; height: 44px; border-radius: 14px;
+    background: var(--green-soft); color: var(--green-deep);
+    font-family: 'Bricolage Grotesque'; font-weight: 800; font-size: 1.3rem;
+    display: grid; place-items: center;
+  }
+  .rank.gold   { background: #ffe9a8; color: #7a5a00; }
+  .rank.silver { background: #e6e6e6; color: #4a4a4a; }
+  .rank.bronze { background: #f3d6b3; color: #6b3a00; }
+  .name { font-weight: 700; font-size: 1.05rem; }
+  .meta { color: #5b6b62; font-size: .85rem; margin-top: 2px; }
+  .grams { font-family: 'Bricolage Grotesque'; font-weight: 800; font-size: 1.4rem; color: var(--green-deep); }
+  .savers .grams { color: var(--green); }
+  .savers .grams::before { content: '+'; }
+  footer {
+    margin-top: 36px; text-align: center; color: #5b6b62; font-size: .85rem;
+  }
+  .pulse {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); margin-right: 6px; animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+  .empty { text-align: center; padding: 40px; color: #5b6b62; }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header>
+    <div class="stamp">PlateWise · Mess Sustainability</div>
+    <h1>The greenest plates this week</h1>
+    <p>Every gram counts. These hostel-mates ate well — and wasted the least.</p>
+  </header>
+
+  <div class="summary" id="summary">
+    <div class="stat"><div class="v">—</div><div class="l">Loading…</div></div>
+    <div class="stat"><div class="v">—</div><div class="l">Loading…</div></div>
+    <div class="stat"><div class="v">—</div><div class="l">Loading…</div></div>
+    <div class="stat"><div class="v">—</div><div class="l">Loading…</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>🌿 Top 10 lowest waste</h2>
+      <div id="greenest" class="empty">Loading…</div>
+    </div>
+    <div class="card savers">
+      <h2>💚 Biggest savers vs goal</h2>
+      <div id="savers" class="empty">Loading…</div>
+    </div>
+  </div>
+
+  <footer>
+    <span class="pulse"></span> Auto-refreshes every 5 minutes ·
+    <span id="updated">just now</span>
+  </footer>
+</div>
+
+<script>
+function medal(i) { return i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : ''; }
+
+async function load() {
+  try {
+    const r = await fetch('/api/leaderboard');
+    const d = await r.json();
+    document.getElementById('summary').innerHTML = `
+      <div class="stat"><div class="v">${d.total_meals}</div><div class="l">Meals tracked this week</div></div>
+      <div class="stat"><div class="v">${d.participants}</div><div class="l">Participating students</div></div>
+      <div class="stat"><div class="v">${d.avg_per_meal} g</div><div class="l">Average waste / meal</div></div>
+      <div class="stat"><div class="v">${(d.total_grams/1000).toFixed(1)} kg</div><div class="l">Total tracked · ${d.week_label}</div></div>
+    `;
+    const g = d.greenest || [];
+    document.getElementById('greenest').innerHTML = !g.length
+      ? '<div class="empty">No data yet — start scanning plates!</div>'
+      : g.map((u, i) => `
+        <div class="row">
+          <div class="rank ${medal(i)}">${i + 1}</div>
+          <div>
+            <div class="name">${u.first_name} ${u.initials.slice(1) || ''}.</div>
+            <div class="meta">${u.meal_count} meals · ${u.week_grams} g this week</div>
+          </div>
+          <div class="grams">${u.week_grams} g</div>
+        </div>`).join('');
+    const s = d.biggest_savers || [];
+    document.getElementById('savers').innerHTML = !s.length
+      ? '<div class="empty">No savers yet.</div>'
+      : s.map((u, i) => `
+        <div class="row">
+          <div class="rank ${medal(i)}">${i + 1}</div>
+          <div>
+            <div class="name">${u.first_name} ${u.initials.slice(1) || ''}.</div>
+            <div class="meta">Saved vs ${u.goal_week_grams} g goal</div>
+          </div>
+          <div class="grams">${u.grams_saved} g</div>
+        </div>`).join('');
+    document.getElementById('updated').textContent = 'updated ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    document.getElementById('greenest').innerHTML = `<div class="empty">${e.message}</div>`;
+  }
+}
+load();
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>

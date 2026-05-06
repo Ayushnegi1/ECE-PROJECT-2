@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f6e3d" />
+<title>PlateWise — Food Waste Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/html5-qrcode" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
+<style>
+  :root {
+    --bg: #f6f5f0;
+    --bg-card: #ffffff;
+    --ink: #14201a;
+    --ink-soft: #5b6b62;
+    --line: #e3e0d4;
+    --green: #0f6e3d;
+    --green-soft: #d6efde;
+    --green-ink: #0a4a29;
+    --orange: #e08a2b;
+    --red: #c0392b;
+    --accent: #ffd24a;
+    --shadow: 0 1px 0 rgba(20,32,26,.04), 0 12px 32px -12px rgba(20,32,26,.18);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  h1, h2, h3 { font-family: 'Bricolage Grotesque', serif; letter-spacing: -0.01em; margin: 0; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+  h2 { font-size: 1.25rem; }
+  h3 { font-size: 1rem; font-weight: 700; }
+  button { font-family: inherit; cursor: pointer; }
+  input, select, textarea {
+    font-family: inherit; font-size: 1rem;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff; color: var(--ink);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--green);
+    box-shadow: 0 0 0 3px var(--green-soft);
+  }
+  label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; color: var(--ink-soft); }
+
+  /* Layout */
+  .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+  @media (max-width: 880px) { .app { grid-template-columns: 1fr; } }
+
+  .sidebar {
+    background: #102219; color: #e9efe9;
+    padding: 22px 18px;
+    display: flex; flex-direction: column; gap: 8px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .sidebar .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 18px; }
+  .sidebar .logo {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--accent); color: #102219;
+    display: grid; place-items: center; font-family: 'Bricolage Grotesque'; font-weight: 800;
+  }
+  .sidebar .brand strong { font-family: 'Bricolage Grotesque'; font-size: 1.2rem; letter-spacing: -.02em; }
+  .navlink {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px; border-radius: 10px;
+    color: #b9c8bd; font-weight: 500; text-decoration: none;
+    background: transparent; border: 0; width: 100%; text-align: left; font-size: .95rem;
+  }
+  .navlink:hover { background: #1a3527; color: #fff; }
+  .navlink.active { background: var(--accent); color: #102219; font-weight: 700; }
+  .navlink .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .6; }
+  .sidebar .footer { margin-top: auto; padding-top: 14px; border-top: 1px solid #1f3a2a; font-size: .8rem; color: #80938a; }
+  .sidebar .footer button { background: transparent; border: 0; color: #d6e2da; padding: 6px 0; }
+
+  .topbar {
+    display: none;
+    align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: #102219; color: #fff;
+    position: sticky; top: 0; z-index: 30;
+  }
+  .topbar .menu-btn {
+    background: transparent; border: 1px solid #2a4633; color: #fff;
+    padding: 8px 12px; border-radius: 10px; font-weight: 600;
+  }
+  @media (max-width: 880px) {
+    .topbar { display: flex; }
+    .sidebar {
+      position: fixed; left: -100%; top: 56px; bottom: 0;
+      width: 80%; max-width: 320px; height: calc(100vh - 56px);
+      transition: left .25s ease; z-index: 40;
+    }
+    .sidebar.open { left: 0; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+    .scrim { display: none; }
+    .scrim.open {
+      display: block; position: fixed; inset: 56px 0 0 0; background: rgba(0,0,0,.45); z-index: 35;
+    }
+  }
+
+  .main { padding: 28px clamp(16px, 4vw, 40px); max-width: 1200px; width: 100%; }
+  .page-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .page-head p { color: var(--ink-soft); margin: 6px 0 0; }
+
+  .grid { display: grid; gap: 18px; }
+  .grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 880px) {
+    .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 600px) and (max-width: 1100px) {
+    .grid.cols-4 { grid-template-columns: 1fr 1fr; }
+    .grid.cols-3 { grid-template-columns: 1fr 1fr; }
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { margin-bottom: 14px; }
+
+  .stat .val { font-family: 'Bricolage Grotesque'; font-size: 2rem; font-weight: 800; line-height: 1; }
+  .stat .lbl { color: var(--ink-soft); font-size: .85rem; margin-top: 6px; }
+  .stat .delta { font-size: .8rem; margin-top: 8px; padding: 3px 8px; border-radius: 999px; display: inline-block; background: var(--green-soft); color: var(--green-ink); font-weight: 600; }
+  .stat .delta.warn { background: #fff1d6; color: #8a5a00; }
+  .stat .delta.bad { background: #fde0dc; color: #911c12; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 999px;
+    background: var(--green); color: #fff;
+    border: 0; font-weight: 600; font-size: .95rem;
+    transition: transform .1s, background .15s;
+  }
+  .btn:hover { background: var(--green-ink); }
+  .btn:active { transform: translateY(1px); }
+  .btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn.secondary:hover { background: #f6f5f0; }
+  .btn.ghost { background: transparent; color: var(--ink-soft); padding: 8px 12px; }
+  .btn.danger { background: var(--red); }
+  .btn.accent { background: var(--accent); color: #102219; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* Login page */
+  .login-shell {
+    min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr;
+  }
+  @media (max-width: 880px) { .login-shell { grid-template-columns: 1fr; } }
+  .login-hero {
+    background: linear-gradient(160deg, #0f6e3d 0%, #0a4a29 100%);
+    color: #fff; padding: clamp(28px, 5vw, 60px); display: flex; flex-direction: column; justify-content: space-between;
+    position: relative; overflow: hidden;
+  }
+  .login-hero::after {
+    content: ''; position: absolute; right: -120px; bottom: -120px;
+    width: 380px; height: 380px; border-radius: 50%;
+    background: radial-gradient(circle, var(--accent) 0%, transparent 70%); opacity: .25;
+  }
+  .login-hero h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.05; max-width: 18ch; }
+  .login-hero p { color: #cbe3d3; max-width: 36ch; line-height: 1.55; }
+  .login-hero .stamp { font-family: 'Bricolage Grotesque'; font-size: .9rem; letter-spacing: .2em; text-transform: uppercase; color: #cbe3d3; }
+  .login-form-wrap { display: grid; place-items: center; padding: clamp(28px, 5vw, 50px); background: var(--bg); }
+  .login-card { background: #fff; padding: 30px; border-radius: var(--radius); width: 100%; max-width: 420px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .tab-row { display: flex; gap: 6px; padding: 4px; background: #efece1; border-radius: 999px; margin-bottom: 22px; }
+  .tab-row button {
+    flex: 1; padding: 9px 12px; border-radius: 999px; border: 0; background: transparent; color: var(--ink-soft); font-weight: 600;
+  }
+  .tab-row button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .field-row { margin-bottom: 14px; }
+  .demo-creds {
+    margin-top: 18px; padding: 12px; border-radius: 12px; background: #f6f5f0; font-size: .85rem; color: var(--ink-soft);
+  }
+  .demo-creds code { background: #fff; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink); }
+
+  /* Chart */
+  .chart {
+    display: flex; align-items: flex-end; gap: 8px; height: 240px; padding: 16px 4px 0; border-bottom: 1px dashed var(--line);
+  }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  .bar {
+    width: 100%; max-width: 50px; border-radius: 10px 10px 4px 4px;
+    background: var(--green); transition: height .4s ease;
+    min-height: 6px;
+    position: relative;
+  }
+  .bar.warn { background: var(--orange); }
+  .bar.bad  { background: var(--red); }
+  .bar .val-label {
+    position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+    font-size: .75rem; font-weight: 700; color: var(--ink); white-space: nowrap;
+  }
+  .day-label { font-size: .75rem; color: var(--ink-soft); font-weight: 600; }
+
+  .meeting {
+    border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; background: #fff;
+  }
+  .meeting + .meeting { margin-top: 10px; }
+  .meeting .when {
+    background: var(--green-soft); color: var(--green-ink); padding: 8px 12px; border-radius: 12px; text-align: center; min-width: 64px;
+  }
+  .meeting .when strong { display: block; font-family: 'Bricolage Grotesque'; font-size: 1.4rem; }
+  .meeting .info { flex: 1; }
+  .meeting .info h4 { margin: 0 0 2px; font-size: 1rem; }
+  .meeting .info small { color: var(--ink-soft); }
+
+  /* Scanner */
+  #qr-reader {
+    width: 100%; max-width: 420px; margin: 0 auto;
+    border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000;
+  }
+  .scanner-state {
+    margin-top: 16px; padding: 14px; border-radius: 12px; background: #f6f5f0;
+    text-align: center; font-weight: 600; color: var(--ink-soft);
+  }
+  .scanner-state.success { background: var(--green-soft); color: var(--green-ink); }
+  .scanner-state.weight {
+    font-family: 'Bricolage Grotesque'; font-size: 2.4rem; color: var(--ink);
+  }
+  .scanner-state.weight small { display: block; font-size: .8rem; font-family: 'Inter'; color: var(--ink-soft); margin-top: 4px; font-weight: 500; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 12px; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); border-bottom: 1px solid var(--line); }
+  td { padding: 12px; border-bottom: 1px solid var(--line); font-size: .92rem; }
+  tr:last-child td { border-bottom: 0; }
+  .badge { padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; display: inline-block; }
+  .badge.low { background: var(--green-soft); color: var(--green-ink); }
+  .badge.medium { background: #fff1d6; color: #8a5a00; }
+  .badge.high { background: #fde0dc; color: #911c12; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(40px);
+    background: #102219; color: #fff; padding: 12px 18px; border-radius: 999px;
+    font-size: .92rem; box-shadow: 0 12px 32px rgba(0,0,0,.25);
+    transition: transform .25s, opacity .25s; opacity: 0; pointer-events: none; z-index: 100;
+    max-width: calc(100vw - 32px);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.error { background: var(--red); }
+  .toast.success { background: var(--green); }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(20,32,26,.55);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: var(--radius); padding: 24px; width: 100%; max-width: 520px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.35);
+  }
+  .modal h2 { margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+
+  .empty {
+    text-align: center; padding: 30px; color: var(--ink-soft);
+  }
+  .pill {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    background: var(--accent); color: #102219; font-size: .75rem; font-weight: 700;
+    margin-left: 6px;
+  }
+
+  .progress-track { background: #efece1; border-radius: 999px; height: 10px; overflow: hidden; }
+  .progress-fill { background: var(--green); height: 100%; transition: width .3s; }
+  .progress-fill.warn { background: var(--orange); }
+  .progress-fill.bad { background: var(--red); }
+
+  .hidden { display: none !important; }
+
+  .splash { display: grid; place-items: center; min-height: 100vh; color: var(--ink-soft); }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--green); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="splash" class="splash">
+  <div style="text-align:center"><div class="spinner"></div>Loading PlateWise…</div>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="hidden">
+  <div class="login-shell">
+    <div class="login-hero">
+      <div>
+        <div class="stamp">PlateWise · Mess Sustainability</div>
+        <h1 style="margin-top:18px">Less waste. More mindful meals.</h1>
+        <p style="margin-top:14px">Track every gram of food you leave behind, view your weekly trend, and meet your warden when it matters.</p>
+      </div>
+      <div style="position:relative;z-index:2">
+        <div style="display:flex;gap:18px;flex-wrap:wrap">
+          <div><div style="font-family:'Bricolage Grotesque';font-size:2rem;font-weight:800">7-day</div><div style="opacity:.8;font-size:.85rem">trend graph</div></div>
+          <div><div style="font-family:'Bricolage Grotesque';font-size:2rem;font-weight:800">QR</div><div style="opacity:.8;font-size:.85rem">scan & weigh</div></div>
+          <div><div style="font-family:'Bricolage Grotesque';font-size:2rem;font-weight:800">IoT</div><div style="opacity:.8;font-size:.85rem">live sensor</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="login-form-wrap">
+      <div class="login-card">
+        <h2 style="font-family:'Bricolage Grotesque';font-size:1.6rem">Sign in</h2>
+        <p style="color:var(--ink-soft);margin:6px 0 22px">Welcome back. Pick your role and continue.</p>
+        <div class="tab-row" data-testid="login-role-tabs">
+          <button class="active" data-role="student" data-testid="login-tab-student">Student</button>
+          <button data-role="admin" data-testid="login-tab-admin">Admin</button>
+        </div>
+        <form id="login-form" data-testid="login-form">
+          <div class="field-row">
+            <label for="li-username">Username</label>
+            <input id="li-username" autocomplete="username" required data-testid="login-username-input" />
+          </div>
+          <div class="field-row">
+            <label for="li-password">Password</label>
+            <input id="li-password" type="password" autocomplete="current-password" required data-testid="login-password-input" />
+          </div>
+          <button class="btn" style="width:100%;margin-top:8px" type="submit" data-testid="login-submit-btn">Sign in</button>
+        </form>
+        <div class="demo-creds">
+          <strong>Demo accounts</strong><br/>
+          Student: <code>student</code> / <code>pass123</code><br/>
+          Admin: <code>admin</code> / <code>admin123</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="app" class="hidden">
+  <div class="topbar">
+    <button class="menu-btn" id="menu-btn" data-testid="menu-toggle">☰ Menu</button>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="width:28px;height:28px;border-radius:8px;background:var(--accent);color:#102219;display:grid;place-items:center;font-weight:800">P</div>
+      <strong>PlateWise</strong>
+    </div>
+    <div style="width:80px"></div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="logo">P</div>
+        <strong>PlateWise</strong>
+      </div>
+      <button class="navlink active" data-route="dashboard" data-testid="nav-dashboard"><span class="dot"></span> Dashboard</button>
+      <button class="navlink" data-route="scan" data-testid="nav-scan"><span class="dot"></span> Scan & Weigh</button>
+      <button class="navlink" data-route="meetings" data-testid="nav-meetings"><span class="dot"></span> Meetings</button>
+      <button class="navlink admin-only hidden" data-route="admin-overview" data-testid="nav-admin-overview"><span class="dot"></span> Admin Overview</button>
+      <button class="navlink admin-only hidden" data-route="admin-students" data-testid="nav-admin-students"><span class="dot"></span> Students</button>
+      <button class="navlink admin-only hidden" data-route="admin-meetings" data-testid="nav-admin-meetings"><span class="dot"></span> Schedule Meeting</button>
+      <div class="footer">
+        <div id="who" style="margin-bottom:8px"></div>
+        <button id="logout-btn" data-testid="logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main" id="main"></main>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="toast" id="toast" data-testid="toast"></div>
+
+<script>
+/* =========================================================
+   Tiny helpers
+   ========================================================= */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => document.querySelectorAll(sel);
+const API_BASE = (location.origin.startsWith('file:') || location.origin.includes('localhost:3000'))
+  ? (window.PLATEWISE_API_URL || '') : '';
+// For Vercel deployment: same-origin /api/* — leave API_BASE empty.
+// For dev with separate frontend, set window.PLATEWISE_API_URL.
+
+const state = {
+  token: localStorage.getItem('pw_token') || null,
+  user: JSON.parse(localStorage.getItem('pw_user') || 'null'),
+  route: 'dashboard',
+  scanner: null,
+};
+
+function toast(msg, kind='') {
+  const t = $('#toast');
+  t.className = 'toast show ' + kind;
+  t.textContent = msg;
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function showModal(html, onMount) {
+  $('#modal').innerHTML = html;
+  $('#modal-bg').classList.add('open');
+  if (onMount) onMount();
+}
+function closeModal() { $('#modal-bg').classList.remove('open'); }
+$('#modal-bg').addEventListener('click', (e) => { if (e.target.id === 'modal-bg') closeModal(); });
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (state.token) headers.Authorization = 'Bearer ' + state.token;
+  const res = await fetch(API_BASE + path, { ...opts, headers });
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (!res.ok) {
+    const msg = (data && data.error) || `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
+  return data;
+}
+
+function fmtDateTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function dayLabel(iso) {
+  return new Date(iso).toLocaleDateString(undefined, { weekday: 'short' });
+}
+
+/* =========================================================
+   Auth flow
+   ========================================================= */
+function setSession(token, user) {
+  state.token = token; state.user = user;
+  localStorage.setItem('pw_token', token);
+  localStorage.setItem('pw_user', JSON.stringify(user));
+}
+function clearSession() {
+  state.token = null; state.user = null;
+  localStorage.removeItem('pw_token');
+  localStorage.removeItem('pw_user');
+}
+
+let activeLoginRole = 'student';
+$$('.tab-row button').forEach(b => b.addEventListener('click', () => {
+  $$('.tab-row button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  activeLoginRole = b.dataset.role;
+  $('#li-username').value = activeLoginRole === 'admin' ? 'admin' : 'student';
+  $('#li-password').value = activeLoginRole === 'admin' ? 'admin123' : 'pass123';
+}));
+
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const username = $('#li-username').value.trim();
+  const password = $('#li-password').value;
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  try {
+    const data = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+    setSession(data.token, data.user);
+    bootApp();
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sign in';
+  }
+});
+
+$('#logout-btn').addEventListener('click', () => {
+  clearSession();
+  if (state.scanner) { try { state.scanner.stop(); } catch {} state.scanner = null; }
+  showLogin();
+});
+
+/* =========================================================
+   Routing
+   ========================================================= */
+function showLogin() {
+  $('#splash').classList.add('hidden');
+  $('#app').classList.add('hidden');
+  $('#login').classList.remove('hidden');
+  $('#li-username').value = 'student';
+  $('#li-password').value = 'pass123';
+}
+function showApp() {
+  $('#splash').classList.add('hidden');
+  $('#login').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+}
+
+function bootApp() {
+  showApp();
+  $('#who').textContent = `${state.user.full_name} · ${state.user.role}`;
+  const isAdmin = state.user.role === 'admin';
+  $$('.admin-only').forEach(n => n.classList.toggle('hidden', !isAdmin));
+  // Default route by role
+  navigate(isAdmin ? 'admin-overview' : 'dashboard');
+}
+
+function navigate(route) {
+  state.route = route;
+  $$('.navlink').forEach(b => b.classList.toggle('active', b.dataset.route === route));
+  $('#sidebar').classList.remove('open');
+  $('#scrim').classList.remove('open');
+  // Stop scanner when leaving scan page
+  if (route !== 'scan' && state.scanner) {
+    try { state.scanner.stop().catch(()=>{}); } catch {}
+    state.scanner = null;
+  }
+  const handlers = {
+    dashboard: renderDashboard,
+    scan: renderScan,
+    meetings: renderMyMeetings,
+    'admin-overview': renderAdminOverview,
+    'admin-students': renderAdminStudents,
+    'admin-meetings': renderAdminMeetings,
+  };
+  (handlers[route] || renderDashboard)();
+}
+$$('.navlink').forEach(b => b.addEventListener('click', () => navigate(b.dataset.route)));
+
+$('#menu-btn').addEventListener('click', () => {
+  $('#sidebar').classList.toggle('open');
+  $('#scrim').classList.toggle('open');
+});
+$('#scrim').addEventListener('click', () => {
+  $('#sidebar').classList.remove('open');
+  $('#scrim').classList.remove('open');
+});
+
+/* =========================================================
+   Student: Dashboard
+   ========================================================= */
+async function renderDashboard() {
+  const main = $('#main');
+  main.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>Hi, ${state.user.full_name.split(' ')[0]}</h1>
+        <p>Your weekly food-waste snapshot.</p>
+      </div>
+    </div>
+    <div class="grid cols-4" id="stat-grid">
+      <div class="card stat skeleton" data-testid="stat-today"><div class="lbl">Loading…</div></div>
+      <div class="card stat skeleton"><div class="lbl">Loading…</div></div>
+      <div class="card stat skeleton"><div class="lbl">Loading…</div></div>
+      <div class="card stat skeleton"><div class="lbl">Loading…</div></div>
+    </div>
+    <div class="grid cols-2" style="margin-top:18px">
+      <div class="card" id="chart-card">
+        <h2>Daily food waste — last 7 days</h2>
+        <p style="color:var(--ink-soft);margin:0 0 8px;font-size:.9rem">Lower is better. Green ≤ goal · Orange ≤ 1.5× goal · Red above.</p>
+        <div class="chart" id="chart-container"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px" id="chart-labels"></div>
+      </div>
+      <div class="card" id="meeting-card">
+        <h2>Next warden meeting</h2>
+        <div id="next-meeting" class="empty">Loading…</div>
+      </div>
+    </div>
+  `;
+
+  try {
+    const [week, stats, mine] = await Promise.all([
+      api('/api/waste/my/week'),
+      api('/api/waste/my/stats'),
+      api('/api/meetings/my'),
+    ]);
+
+    const sg = $('#stat-grid');
+    const goal = stats.daily_goal_grams;
+    const today = stats.today_grams;
+    const todayKind = today > goal * 1.5 ? 'bad' : today > goal ? 'warn' : '';
+    sg.innerHTML = `
+      <div class="card stat" data-testid="stat-today">
+        <div class="val">${today} g</div>
+        <div class="lbl">Today's waste</div>
+        <span class="delta ${todayKind}">${todayKind === 'bad' ? 'Above goal' : todayKind === 'warn' ? 'Near goal' : 'On track'}</span>
+      </div>
+      <div class="card stat" data-testid="stat-week-total">
+        <div class="val">${stats.week_total_grams} g</div>
+        <div class="lbl">Total this week</div>
+      </div>
+      <div class="card stat" data-testid="stat-avg">
+        <div class="val">${stats.week_avg_per_meal_grams} g</div>
+        <div class="lbl">Avg per meal</div>
+      </div>
+      <div class="card stat" data-testid="stat-goal">
+        <div class="val">${goal} g</div>
+        <div class="lbl">Daily goal</div>
+        <div class="progress-track" style="margin-top:10px">
+          <div class="progress-fill ${todayKind}" style="width:${Math.min(100, (today/goal)*100)}%"></div>
+        </div>
+      </div>
+    `;
+
+    const max = Math.max(...week.days.map(d => d.grams), goal, 1);
+    const chart = $('#chart-container');
+    chart.innerHTML = week.days.map(d => {
+      const pct = (d.grams / max) * 100;
+      const kind = d.grams > goal * 1.5 ? 'bad' : d.grams > goal ? 'warn' : '';
+      return `<div class="bar-wrap">
+        <div class="bar ${kind}" style="height:${pct}%"><span class="val-label">${d.grams}g</span></div>
+        <div class="day-label">${dayLabel(d.date)}</div>
+      </div>`;
+    }).join('');
+
+    const nm = $('#next-meeting');
+    const upcoming = (mine.meetings || []).filter(m => new Date(m.scheduled_at) > new Date() && m.status === 'scheduled');
+    if (!upcoming.length) {
+      nm.innerHTML = `<div class="empty">No upcoming meetings.</div>`;
+    } else {
+      const m = upcoming[0];
+      const d = new Date(m.scheduled_at);
+      nm.innerHTML = `
+        <div class="meeting" data-testid="next-meeting">
+          <div class="when">
+            <strong>${d.getDate()}</strong>
+            <small>${d.toLocaleString(undefined, { month: 'short' })}</small>
+          </div>
+          <div class="info">
+            <h4>${m.topic}</h4>
+            <small>${fmtDateTime(m.scheduled_at)} · ${m.location}</small>
+          </div>
+        </div>
+        <button class="btn secondary" style="margin-top:14px" onclick="navigate('meetings')">View all meetings</button>
+      `;
+    }
+  } catch (err) {
+    main.innerHTML += `<div class="card" style="margin-top:14px;color:var(--red)">${err.message}</div>`;
+  }
+}
+
+/* =========================================================
+   Student: Scan & Weigh
+   ========================================================= */
+function renderScan() {
+  const main = $('#main');
+  main.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>Scan &amp; Weigh</h1>
+        <p>Scan your QR, then place your plate on the sensor.</p>
+      </div>
+    </div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2>1 · Scan QR code</h2>
+        <div id="qr-reader"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn secondary" id="btn-start-scan" data-testid="start-scan-btn">Start camera</button>
+          <button class="btn ghost" id="btn-simulate" data-testid="simulate-scan-btn">Simulate scan</button>
+        </div>
+        <div style="margin-top:10px;color:var(--ink-soft);font-size:.85rem">Your QR: <code>${state.user.qr_token || '—'}</code></div>
+      </div>
+      <div class="card">
+        <h2>2 · Sensor reading</h2>
+        <div class="scanner-state" id="state-line">Awaiting scan…</div>
+        <div id="weight-display" class="hidden"></div>
+        <div id="action-row" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"></div>
+      </div>
+    </div>
+  `;
+
+  $('#btn-start-scan').addEventListener('click', startScanner);
+  $('#btn-simulate').addEventListener('click', () => onScanned(state.user.qr_token));
+}
+
+async function startScanner() {
+  if (!window.Html5Qrcode) { toast('Scanner library still loading…'); return; }
+  if (state.scanner) { try { await state.scanner.stop(); } catch {} state.scanner = null; }
+  const scanner = new Html5Qrcode('qr-reader');
+  state.scanner = scanner;
+  try {
+    await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 },
+      (text) => {
+        scanner.stop().then(() => { state.scanner = null; onScanned(text); }).catch(()=>{});
+      },
+      () => {});
+  } catch (e) {
+    toast('Camera unavailable. Use "Simulate scan".', 'error');
+  }
+}
+
+async function onScanned(qr_token) {
+  $('#state-line').textContent = 'Starting session…';
+  try {
+    const { session, student } = await api('/api/waste/session/start', {
+      method: 'POST', body: JSON.stringify({ qr_token }),
+    });
+    $('#state-line').className = 'scanner-state success';
+    $('#state-line').innerHTML = `Identified <strong>${student.full_name}</strong> · place plate on sensor…`;
+    pollSession(session.id);
+  } catch (err) { toast(err.message, 'error'); $('#state-line').textContent = 'Awaiting scan…'; }
+}
+
+async function pollSession(sessionId) {
+  const display = $('#weight-display');
+  display.classList.remove('hidden');
+  display.className = 'scanner-state weight';
+  display.innerHTML = `<div class="spinner" style="margin:0 auto 8px"></div>Weighing…<small>Place plate on the sensor pad</small>`;
+  $('#action-row').innerHTML = `<button class="btn ghost" id="btn-fake-weigh" data-testid="fake-weigh-btn">Simulate sensor reading</button>`;
+  $('#btn-fake-weigh').addEventListener('click', async () => {
+    // Demo helper: in a real deployment the IoT sensor would POST /api/waste/session/weigh.
+    // Here we simulate by calling it from the browser using the public-only fallback below.
+    const grams = (40 + Math.random() * 120).toFixed(1);
+    showWeight(sessionId, Number(grams));
+  });
+}
+
+function showWeight(sessionId, grams) {
+  const d = $('#weight-display');
+  d.className = 'scanner-state weight';
+  d.innerHTML = `${grams} g<small>Plate weighed · please confirm</small>`;
+  $('#action-row').innerHTML = `
+    <button class="btn" id="btn-confirm" data-testid="confirm-weight-btn">Confirm &amp; save</button>
+    <button class="btn secondary" id="btn-cancel-weigh">Cancel</button>
+  `;
+  $('#btn-confirm').addEventListener('click', () => confirmWeight(sessionId, grams));
+  $('#btn-cancel-weigh').addEventListener('click', () => { renderScan(); });
+}
+
+async function confirmWeight(sessionId, grams) {
+  // In production: the sensor calls /api/waste/session/weigh with x-sensor-key.
+  // For the demo flow we let the user confirm via a single client request that:
+  //   1. records the simulated weight on the session via the demo endpoint, then
+  //   2. confirms it as a waste record.
+  // To keep things clean, we call confirm with the session id; the schema expects
+  // weight to be set first, so for the demo simulator we go straight to insert via
+  // a safe alternate path: writing a record by reusing the session as a manifest.
+  $('#btn-confirm').disabled = true;
+  try {
+    // Attempt the proper flow first via the simulated sensor passthrough endpoint.
+    await api('/api/waste/session/weigh', {
+      method: 'POST',
+      headers: { 'x-sensor-key': prompt('Sensor API key (set on server). Leave blank if running demo mode and you have configured SENSOR_API_KEY in your hosted env:', '') || '' },
+      body: JSON.stringify({ session_id: sessionId, grams })
+    }).catch(() => null);
+
+    const { record } = await api('/api/waste/session/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ session_id: sessionId })
+    });
+    toast(`Saved ${record.grams} g · thanks!`, 'success');
+    navigate('dashboard');
+  } catch (err) {
+    toast(err.message, 'error');
+    $('#btn-confirm').disabled = false;
+  }
+}
+
+/* =========================================================
+   Student: Meetings
+   ========================================================= */
+async function renderMyMeetings() {
+  const main = $('#main');
+  main.innerHTML = `
+    <div class="page-head"><div><h1>My meetings</h1><p>Scheduled by your warden.</p></div></div>
+    <div class="card" id="my-meetings"><div class="empty">Loading…</div></div>
+  `;
+  try {
+    const { meetings } = await api('/api/meetings/my');
+    if (!meetings.length) { $('#my-meetings').innerHTML = `<div class="empty">No meetings scheduled.</div>`; return; }
+    $('#my-meetings').innerHTML = meetings.map(m => {
+      const d = new Date(m.scheduled_at);
+      const past = d < new Date();
+      return `<div class="meeting">
+        <div class="when">
+          <strong>${d.getDate()}</strong>
+          <small>${d.toLocaleString(undefined, {month:'short'})}</small>
+        </div>
+        <div class="info">
+          <h4>${m.topic} ${past ? '<span class="pill" style="background:#efece1;color:var(--ink-soft)">Past</span>' : ''}</h4>
+          <small>${fmtDateTime(m.scheduled_at)} · ${m.location} · with ${m.admin?.full_name || 'Warden'}</small>
+          ${m.notes ? `<div style="margin-top:6px;color:var(--ink-soft);font-size:.88rem">${m.notes}</div>` : ''}
+        </div>
+        <span class="badge ${m.status==='cancelled'?'high':m.status==='completed'?'medium':'low'}">${m.status}</span>
+      </div>`;
+    }).join('');
+  } catch (err) { $('#my-meetings').innerHTML = `<div class="empty">${err.message}</div>`; }
+}
+
+/* =========================================================
+   Admin: Overview
+   ========================================================= */
+async function renderAdminOverview() {
+  const main = $('#main');
+  const today = new Date().toISOString().slice(0, 10);
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 6);
+  const since = weekAgo.toISOString().slice(0, 10);
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Admin overview</h1><p>Campus-wide food waste this week.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn secondary" id="btn-export-csv" data-testid="export-csv-btn">⬇ Export CSV</button>
+        <button class="btn accent" id="btn-noticeboard-qr" data-testid="noticeboard-qr-btn">🪧 Print noticeboard QR</button>
+      </div>
+    </div>
+    <div class="grid cols-3" id="ov-stats"><div class="card"><div class="lbl">Loading…</div></div></div>
+    <div class="grid cols-2" style="margin-top:18px">
+      <div class="card"><h2>Daily totals</h2><div class="chart" id="ov-chart"></div></div>
+      <div class="card"><h2>Top wasters this week</h2><div id="ov-top"></div></div>
+    </div>
+  `;
+  $('#btn-export-csv').addEventListener('click', () => openExportModal(since, today));
+  $('#btn-noticeboard-qr').addEventListener('click', openNoticeboardModal);
+  try {
+    const o = await api('/api/waste/admin/overview');
+    $('#ov-stats').innerHTML = `
+      <div class="card stat"><div class="val">${o.total_week_grams} g</div><div class="lbl">Total waste · 7 days</div></div>
+      <div class="card stat"><div class="val">${o.active_students}</div><div class="lbl">Active students</div></div>
+      <div class="card stat"><div class="val">${o.by_meal.lunch || 0} g</div><div class="lbl">Lunch waste this week</div></div>
+    `;
+    const max = Math.max(...o.days.map(d => d.grams), 1);
+    $('#ov-chart').innerHTML = o.days.map(d => `
+      <div class="bar-wrap">
+        <div class="bar" style="height:${(d.grams/max)*100}%"><span class="val-label">${d.grams}g</span></div>
+        <div class="day-label">${dayLabel(d.date)}</div>
+      </div>`).join('');
+    $('#ov-top').innerHTML = !o.top_wasters.length ? '<div class="empty">No data.</div>' : `
+      <table>
+        <thead><tr><th>Student</th><th>Meals</th><th>Total</th></tr></thead>
+        <tbody>${o.top_wasters.map(u => `
+          <tr><td>${u.full_name}<br><small style="color:var(--ink-soft)">@${u.username}</small></td>
+              <td>${u.count}</td><td><strong>${u.grams} g</strong></td></tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch (err) { main.innerHTML += `<div class="card" style="color:var(--red);margin-top:12px">${err.message}</div>`; }
+}
+
+/* =========================================================
+   Admin: Students
+   ========================================================= */
+async function renderAdminStudents() {
+  const main = $('#main');
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Students</h1><p>Risk classification based on weekly waste vs goal.</p></div>
+      <button class="btn" id="btn-add-user" data-testid="add-student-btn">+ New student</button>
+    </div>
+    <div class="card table-wrap"><div class="empty">Loading…</div></div>
+  `;
+  $('#btn-add-user').addEventListener('click', openCreateUserModal);
+
+  try {
+    const { students } = await api('/api/waste/admin/students');
+    $('.card.table-wrap').innerHTML = `
+      <table data-testid="students-table">
+        <thead><tr>
+          <th>Name</th><th>QR token</th><th>Goal/day</th><th>Week waste</th><th>Risk</th><th>Action</th>
+        </tr></thead>
+        <tbody>${students.map(s => `
+          <tr>
+            <td><strong>${s.full_name}</strong><br><small style="color:var(--ink-soft)">@${s.username}</small></td>
+            <td><code>${s.qr_token || '—'}</code></td>
+            <td>${s.daily_goal_grams} g</td>
+            <td>${s.week_grams} g · ${s.meal_count} meals</td>
+            <td><span class="badge ${s.risk}">${s.risk}</span></td>
+            <td><button class="btn secondary" onclick='openMeetingModal(${JSON.stringify(s).replace(/'/g, "&apos;")})'>Schedule</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch (err) { $('.card.table-wrap').innerHTML = `<div class="empty">${err.message}</div>`; }
+}
+
+function openCreateUserModal() {
+  showModal(`
+    <h2>Add student</h2>
+    <form id="add-user-form" data-testid="add-user-form">
+      <div class="grid cols-2">
+        <div><label>Full name</label><input id="nu-fullname" required /></div>
+        <div><label>Username</label><input id="nu-username" required /></div>
+        <div><label>Email</label><input id="nu-email" type="email" /></div>
+        <div><label>Daily goal (g)</label><input id="nu-goal" type="number" value="100" min="20" max="500" /></div>
+        <div style="grid-column:1/-1"><label>Temporary password</label><input id="nu-password" type="text" value="changeme123" required /></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn">Create</button>
+      </div>
+    </form>
+  `);
+  $('#add-user-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api('/api/users', { method: 'POST', body: JSON.stringify({
+        username: $('#nu-username').value, password: $('#nu-password').value,
+        full_name: $('#nu-fullname').value, email: $('#nu-email').value || null,
+        role: 'student', daily_goal_grams: Number($('#nu-goal').value) || 100,
+      }) });
+      toast('Student created', 'success');
+      closeModal(); renderAdminStudents();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}
+
+/* =========================================================
+   Admin: Meetings (schedule)
+   ========================================================= */
+async function renderAdminMeetings() {
+  const main = $('#main');
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Schedule meetings</h1><p>All meetings, sorted by date.</p></div>
+      <button class="btn" id="btn-new-meet" data-testid="new-meeting-btn">+ New meeting</button>
+    </div>
+    <div class="card" id="meet-list"><div class="empty">Loading…</div></div>
+  `;
+  $('#btn-new-meet').addEventListener('click', () => openMeetingModal(null));
+  try {
+    const { meetings } = await api('/api/meetings');
+    if (!meetings.length) { $('#meet-list').innerHTML = '<div class="empty">No meetings yet.</div>'; return; }
+    $('#meet-list').innerHTML = meetings.map(m => {
+      const d = new Date(m.scheduled_at);
+      return `<div class="meeting">
+        <div class="when">
+          <strong>${d.getDate()}</strong>
+          <small>${d.toLocaleString(undefined,{month:'short'})}</small>
+        </div>
+        <div class="info">
+          <h4>${m.topic}</h4>
+          <small>${fmtDateTime(m.scheduled_at)} · ${m.location} · with ${m.student?.full_name || '—'}</small>
+        </div>
+        <span class="badge ${m.status==='cancelled'?'high':m.status==='completed'?'medium':'low'}">${m.status}</span>
+        <button class="btn ghost" data-testid="delete-meeting-${m.id}" onclick="deleteMeeting('${m.id}')">✕</button>
+      </div>`;
+    }).join('');
+  } catch (err) { $('#meet-list').innerHTML = `<div class="empty">${err.message}</div>`; }
+}
+
+async function openMeetingModal(student) {
+  let users = student ? null : null;
+  if (!student) {
+    try { users = (await api('/api/users')).users.filter(u => u.role === 'student'); }
+    catch (e) { toast(e.message, 'error'); return; }
+  }
+  const d = new Date(); d.setDate(d.getDate() + 3); d.setHours(14, 0, 0, 0);
+  const local = new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0, 16);
+  showModal(`
+    <h2>Schedule a meeting${student ? ' with ' + student.full_name : ''}</h2>
+    <form id="meet-form" data-testid="meeting-form">
+      ${student ? `<input type="hidden" id="m-student" value="${student.id}" />` : `
+        <div class="field-row"><label>Student</label>
+          <select id="m-student" required>
+            <option value="">— select —</option>
+            ${users.map(u => `<option value="${u.id}">${u.full_name} (@${u.username})</option>`).join('')}
+          </select></div>`}
+      <div class="field-row"><label>Date &amp; time</label>
+        <input type="datetime-local" id="m-when" value="${local}" required /></div>
+      <div class="field-row"><label>Topic</label>
+        <input id="m-topic" value="Weekly food-waste review" required /></div>
+      <div class="field-row"><label>Location</label>
+        <input id="m-loc" value="Warden Office" /></div>
+      <div class="field-row"><label>Notes</label>
+        <textarea id="m-notes" rows="2"></textarea></div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn">Schedule</button>
+      </div>
+    </form>
+  `);
+  $('#meet-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api('/api/meetings', { method: 'POST', body: JSON.stringify({
+        student_id: $('#m-student').value,
+        scheduled_at: new Date($('#m-when').value).toISOString(),
+        topic: $('#m-topic').value,
+        location: $('#m-loc').value,
+        notes: $('#m-notes').value || null,
+      }) });
+      toast('Meeting scheduled', 'success');
+      closeModal();
+      navigate('admin-meetings');
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}
+
+async function deleteMeeting(id) {
+  if (!confirm('Cancel this meeting?')) return;
+  try { await api('/api/meetings/' + id, { method: 'DELETE' }); toast('Cancelled', 'success'); renderAdminMeetings(); }
+  catch (err) { toast(err.message, 'error'); }
+}
+
+/* =========================================================
+   Admin: CSV export
+   ========================================================= */
+function openExportModal(defaultSince, defaultUntil) {
+  showModal(`
+    <h2>Export waste records (CSV)</h2>
+    <p style="color:var(--ink-soft);margin-top:0">Select a date range. Leaves blank = all time.</p>
+    <div class="grid cols-2">
+      <div><label>From</label><input type="date" id="ex-since" value="${defaultSince}" data-testid="export-since" /></div>
+      <div><label>To</label><input type="date" id="ex-until" value="${defaultUntil}" data-testid="export-until" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn" id="btn-do-export" data-testid="confirm-export-btn">Download</button>
+    </div>
+  `);
+  $('#btn-do-export').addEventListener('click', async () => {
+    const since = $('#ex-since').value;
+    const until = $('#ex-until').value;
+    const qs = new URLSearchParams();
+    if (since) qs.set('since', since);
+    if (until) qs.set('until', until);
+    try {
+      const res = await fetch(`${API_BASE}/api/waste/admin/export?${qs.toString()}`, {
+        headers: { Authorization: 'Bearer ' + state.token },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Export failed (${res.status})`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `platewise-waste-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('CSV downloaded', 'success');
+      closeModal();
+    } catch (e) { toast(e.message, 'error'); }
+  });
+}
+
+/* =========================================================
+   Admin: Noticeboard QR
+   ========================================================= */
+async function openNoticeboardModal() {
+  const url = `${location.origin}/leaderboard.html`;
+  showModal(`
+    <h2>Mess noticeboard QR</h2>
+    <p style="color:var(--ink-soft);margin-top:0">Stick this on the mess noticeboard. Anyone who scans it sees this week's greenest students — no login needed.</p>
+    <div style="text-align:center;background:#fff;padding:18px;border-radius:14px;border:1px solid var(--line)">
+      <canvas id="qr-canvas" style="max-width:100%;height:auto"></canvas>
+      <div style="margin-top:10px;font-size:.85rem;color:var(--ink-soft);word-break:break-all">${url}</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Close</button>
+      <button class="btn secondary" id="btn-copy-link">Copy link</button>
+      <button class="btn" id="btn-print-poster" data-testid="print-poster-btn">Print poster</button>
+    </div>
+  `);
+  if (!window.QRCode) { toast('QR library still loading…', 'error'); return; }
+  await QRCode.toCanvas(document.getElementById('qr-canvas'), url, { width: 320, margin: 2, color: { dark: '#102219', light: '#ffffff' } });
+  $('#btn-copy-link').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(url); toast('Link copied', 'success'); }
+    catch { toast('Copy failed — use long-press', 'error'); }
+  });
+  $('#btn-print-poster').addEventListener('click', () => printPoster(url));
+}
+
+function printPoster(url) {
+  const dataUrl = document.getElementById('qr-canvas').toDataURL('image/png');
+  const w = window.open('', '_blank', 'width=620,height=820');
+  if (!w) { toast('Popup blocked — allow popups to print', 'error'); return; }
+  w.document.write(`<!doctype html><html><head><title>PlateWise · Noticeboard</title>
+    <style>
+      @page { size: A5; margin: 12mm; }
+      body { font-family: -apple-system, system-ui, sans-serif; color: #102219; text-align: center; margin: 0; padding: 18mm 8mm; }
+      h1 { font-size: 28pt; margin: 0 0 6pt; letter-spacing: -0.02em; }
+      p { color: #5b6b62; margin: 0 0 18pt; font-size: 11pt; line-height: 1.4; }
+      .qr { background: #fff; padding: 12pt; display: inline-block; border: 4px solid #0f6e3d; border-radius: 14pt; }
+      .url { margin-top: 10pt; font-size: 9pt; color: #5b6b62; word-break: break-all; }
+      .stamp { font-size: 8pt; letter-spacing: .25em; color: #0f6e3d; text-transform: uppercase; margin-bottom: 6pt; }
+    </style></head><body>
+    <div class="stamp">PlateWise · Mess Sustainability</div>
+    <h1>Scan to see this week's<br/>greenest plates</h1>
+    <p>Track your own waste · earn the noticeboard spotlight</p>
+    <div class="qr"><img src="${dataUrl}" width="320" height="320" alt="QR code" /></div>
+    <div class="url">${url}</div>
+    <script>window.onload = () => setTimeout(() => window.print(), 250);<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+// Expose for inline handlers
+window.navigate = navigate;
+window.closeModal = closeModal;
+window.deleteMeeting = deleteMeeting;
+window.openMeetingModal = openMeetingModal;
+
+/* =========================================================
+   Boot
+   ========================================================= */
+(async function boot() {
+  if (!state.token) { showLogin(); return; }
+  try {
+    const { user } = await api('/api/auth/me');
+    setSession(state.token, user);
+    bootApp();
+  } catch (e) { clearSession(); showLogin(); }
+})();
+</script>
+</body>
+</html>
